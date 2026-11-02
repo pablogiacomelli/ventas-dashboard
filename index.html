@@ -212,9 +212,10 @@ footer{padding:24px 40px;border-top:1px solid var(--border);font-size:10px;color
   <span style="color:var(--muted2);font-size:12px">→</span>
   <input type="date" class="date-input" id="dateTo">
   <div class="preset-btns">
+    <button class="preset-btn active" id="btnMesCurso" onclick="setPresetMes(this)" title="Del día 1 del mes a hoy">Mes en curso</button>
     <button class="preset-btn" onclick="setPreset(7,this)">7D</button>
     <button class="preset-btn" onclick="setPreset(30,this)">30D</button>
-    <button class="preset-btn active" onclick="setPreset(90,this)">90D</button>
+    <button class="preset-btn" onclick="setPreset(90,this)">90D</button>
     <button class="preset-btn" onclick="setPreset(180,this)">6M</button>
     <button class="preset-btn" onclick="setPreset(365,this)">1A</button>
   </div>
@@ -709,8 +710,7 @@ function loadCache(){
     const raw=localStorage.getItem(CACHE_KEY);if(!raw)return false;
     const c=JSON.parse(raw);if(!c||!c.ts)return false;
     if(Date.now()-c.ts>CACHE_TTL_MS){localStorage.removeItem(CACHE_KEY);return false;}
-    if(c.dateFrom)document.getElementById('dateFrom').value=c.dateFrom;
-    if(c.dateTo)document.getElementById('dateTo').value=c.dateTo;
+    // Las fechas no se restauran: el panel abre siempre en el mes en curso (initDates)
     rawVentas=c.rawVentas||[];rawCompras=c.rawCompras||[];rawBI=c.rawBI||[];rawCostos=c.rawCostos||[];histCache=null;
     populateTemporadas();
     if(c.temp)document.getElementById('selectTemporada').value=c.temp;
@@ -731,7 +731,8 @@ function showCacheBanner(date){
 function clearCache(){if(!confirm('¿Borrar el cache local?'))return;localStorage.removeItem(CACHE_KEY);location.reload();}
 
 // ====== DATES ======
-function fmtDate(d){return d.toISOString().split('T')[0];}
+// Fecha local (toISOString daba el día siguiente después de las 21 h por la diferencia con UTC)
+function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function setPreset(days,el){
   document.querySelectorAll('.controls-bar .preset-btn:not(#btnSemana):not(#btnMes)').forEach(b=>b.classList.remove('active'));
   if(el)el.classList.add('active');
@@ -739,7 +740,15 @@ function setPreset(days,el){
   document.getElementById('dateFrom').value=fmtDate(from);
   document.getElementById('dateTo').value=fmtDate(to);
 }
-function initDates(){const to=new Date(),from=new Date();from.setDate(to.getDate()-90);document.getElementById('dateFrom').value=fmtDate(from);document.getElementById('dateTo').value=fmtDate(to);}
+// Mes en curso: del día 1 a hoy. Es el período con el que abre siempre el panel.
+function setPresetMes(el){
+  document.querySelectorAll('.controls-bar .preset-btn:not(#btnSemana):not(#btnMes)').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const to=new Date(),from=new Date(to.getFullYear(),to.getMonth(),1);
+  document.getElementById('dateFrom').value=fmtDate(from);
+  document.getElementById('dateTo').value=fmtDate(to);
+}
+function initDates(){setPresetMes(document.getElementById('btnMesCurso'));}
 
 // ====== PARSERS ======
 function parseNum(v){if(typeof v==='number')return v;let s=String(v||'').replace(/^[^0-9-]/,'').trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0;}
