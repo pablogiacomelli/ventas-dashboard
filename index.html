@@ -187,6 +187,29 @@ footer{padding:24px 40px;border-top:1px solid var(--border);font-size:10px;color
 .cli-sesion{font-size:10px;color:var(--muted2);font-family:var(--font-mono);margin-left:auto}
 .cli-sesion a{color:var(--accent);cursor:pointer;text-decoration:underline}
 .cmp-note{font-size:10px;color:var(--muted2);font-family:var(--font-mono);padding:10px 40px 0;line-height:1.6}
+/* ===== VENTAS DEL DÍA (21/12/2026) ===== */
+.dia-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.dia-bar .btn-load{margin-left:0;min-height:40px}
+.dia-bar .btn-load:disabled{opacity:.5;cursor:default}
+.dia-act{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.dia-sec{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.dia-sec h2{font-family:var(--font-display);font-weight:300;font-size:20px}
+.dia-sec span{font-size:11px;color:var(--muted);font-family:var(--font-mono)}
+.dia-err{background:#e0706018;border:1px solid #e0706050;color:var(--accent3);padding:12px 16px;font-size:12px;font-family:var(--font-mono);margin-bottom:20px;line-height:1.6}
+.dia-nota{font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:12px;line-height:1.6}
+.dia-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+.dia-cols .table-card{margin-bottom:0;min-width:0}
+.dia-fil{display:flex;gap:4px;flex-wrap:wrap;margin:14px 0 4px}
+.dia-row{display:grid;grid-template-columns:1fr auto;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px}
+.dia-row:last-child{border-bottom:none}
+.dia-row .m{font-family:var(--font-mono);text-align:right;white-space:nowrap}
+.dia-row .d{grid-column:1/-1;font-size:11px;color:var(--muted);font-family:var(--font-mono);line-height:1.6;overflow-wrap:anywhere}
+.dia-tag{display:inline-block;font-size:10px;font-family:var(--font-mono);padding:2px 6px;border-radius:2px;margin-left:6px;background:#9a969025;color:var(--muted)}
+.dia-tag.ok{background:#8fbe9e25;color:var(--accent4)}.dia-tag.no{background:#d4a85325;color:var(--accent)}.dia-tag.mal{background:#e0706025;color:var(--accent3)}
+.dia-row.baja{opacity:.6}#vistaDia .sc-label{color:var(--muted)}#vistaDia .scorecard{animation:none;opacity:1}
+#diaMedios th.td-num{text-align:right}#diaMedios tr.tot td{border-top:1px solid var(--border2);font-weight:500;color:var(--accent)}
+@media(max-width:900px){.dia-cols{grid-template-columns:1fr}}
+@media(max-width:768px){.tabs-bar{padding:0 12px;overflow-x:auto;scrollbar-width:none}#vistaDia .scorecard:nth-child(odd):last-child{grid-column:1/-1}.tab-btn{white-space:nowrap;padding:12px}#vistaDia .table-card{padding:18px 16px}#vistaDia .scorecard{padding:16px}#vistaDia .sc-value{font-size:21px}#diaMedios td,#diaMedios th{padding:9px 5px}}
 </style>
 </head>
 <body>
@@ -243,6 +266,7 @@ footer{padding:24px 40px;border-top:1px solid var(--border);font-size:10px;color
 
 <div class="tabs-bar">
   <button class="tab-btn active" id="tabPanel" onclick="setVista('panel')">📊 Panel</button>
+  <button class="tab-btn" id="tabDia" onclick="setVista('dia')">🛒 Ventas del día</button>
   <button class="tab-btn" id="tabCmp" onclick="setVista('cmp')">📈 Comparativas</button>
   <button class="tab-btn" id="tabVend">👥 Vendedoras</button>
   <button class="tab-btn" id="tabCli">🛍️ Clientas</button>
@@ -360,6 +384,17 @@ footer{padding:24px 40px;border-top:1px solid var(--border);font-size:10px;color
       <div class="action-card"><div class="action-num">01</div><div class="action-tag atencion">· aguardando</div><div class="action-title">Esperando datos</div><div class="action-desc">Una vez cargados se generan las acciones prioritarias.</div></div>
     </div>
   </div>
+</main>
+
+<main id="vistaDia" style="display:none">
+  <div class="dia-bar">
+    <span class="range-label">Día</span>
+    <input type="date" class="date-input" id="diaFecha" aria-label="Día a consultar">
+    <button class="preset-btn" id="btnDiaHoy" type="button">Hoy</button>
+    <button class="btn-load" id="btnDiaAct" type="button">↻ Actualizar</button>
+    <span class="dia-act" id="diaAct" aria-live="polite"></span>
+  </div>
+  <div id="diaCuerpo"></div>
 </main>
 
 <main id="vistaCmp" style="display:none">
@@ -1036,12 +1071,15 @@ function cmpAtajo(t){
   renderCmp();
 }
 function setVista(v){
-  const vistas={panel:'vistaPanel',cmp:'vistaCmp',vend:'vistaVend',cli:'vistaCli'};
-  const tabs={panel:'tabPanel',cmp:'tabCmp',vend:'tabVend',cli:'tabCli'};
+  const vistas={panel:'vistaPanel',dia:'vistaDia',cmp:'vistaCmp',vend:'vistaVend',cli:'vistaCli'};
+  const tabs={panel:'tabPanel',dia:'tabDia',cmp:'tabCmp',vend:'tabVend',cli:'tabCli'};
   for(const k in vistas){
     const m=document.getElementById(vistas[k]);if(m)m.style.display=(k===v)?'':'none';
     const t=document.getElementById(tabs[k]);if(t)t.classList.toggle('active',k===v);
   }
+  // el período, la temporada y el canal de arriba no se aplican a la venta en vivo
+  const cb=document.querySelector('.controls-bar');if(cb)cb.style.display=v==='dia'?'none':'';
+  if(v==='dia'){cargarDia();}
   if(v==='cmp'){poblarCmp();renderCmp();}
   if(v==='vend'){cargarVendedoras();}
   if(v==='cli'){cargarClientas();}
@@ -2067,6 +2105,105 @@ document.addEventListener('DOMContentLoaded',()=>{
   on('cliModalCerrar','click',cliCerrar);
   on('cliModalFondo','click',cliCerrar);
   document.addEventListener('keydown',e=>{if(e.key==='Escape')cliCerrar();});
+});
+
+// ======================= VENTAS DEL DÍA (EN VIVO) =======================
+// Flujo VPS VentasDiaPanel001: pedidos de Tienda Nube + presupuestos de EcommApp del día, leídos en el momento.
+const WEBHOOK_DIA='https://n8n.mahra-ai.online/webhook/ventas-dia-data';
+let diaDatos=null,diaPedido=0,diaFilT='todas',diaFilP='todos';
+function diaHoy(){return new Date(Date.now()-3*3600000).toISOString().slice(0,10);}
+function diaEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function diaPl(n,uno,varios){return Number(n).toLocaleString('es-AR')+' '+(Math.abs(n)===1?uno:varios);}
+
+async function cargarDia(){
+  const inp=document.getElementById('diaFecha'),btn=document.getElementById('btnDiaAct'),act=document.getElementById('diaAct');
+  inp.max=diaHoy();if(!inp.value||inp.value>diaHoy())inp.value=diaHoy();
+  const fecha=inp.value,n=++diaPedido;
+  document.getElementById('btnDiaHoy').classList.toggle('active',fecha===diaHoy());
+  if(diaDatos&&diaDatos.fecha!==fecha){diaDatos=null;document.getElementById('diaCuerpo').innerHTML='';}
+  btn.disabled=true;act.textContent='Consultando EcommApp y Tienda Nube…';
+  try{
+    const resp=await fetch(WEBHOOK_DIA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fecha})});
+    let j=await resp.json();if(Array.isArray(j))j=j[0];
+    if(n!==diaPedido)return;
+    if(!resp.ok||!j||!j.ok)throw new Error((j&&j.error)||('respuesta '+resp.status));
+    diaDatos=j;act.textContent='Actualizado '+j.generado.slice(11)+' hs';renderDia();
+  }catch(e){
+    if(n!==diaPedido)return;
+    act.textContent=diaDatos?'No se pudo actualizar. Se ven los datos de las '+diaDatos.generado.slice(11)+' hs.':'';
+    if(!diaDatos)document.getElementById('diaCuerpo').innerHTML='<div class="dia-err">No se pudo leer la venta del día: '+diaEsc(e.message)+'. Tocá Actualizar para probar de nuevo.</div>';
+  }finally{if(n===diaPedido)btn.disabled=false;}
+}
+
+function diaCard(t,v,s){return `<div class="scorecard"><div class="sc-label">${t}</div><div class="sc-value">${v}</div><div class="sc-sub">${s}</div></div>`;}
+function diaSub(b,uno,varios){return diaPl(b.cantidad,uno,varios)+' · '+diaPl(b.articulos,'artículo','artículos');}
+function diaFila(titulo,tags,monto,det,baja){return `<div class="dia-row${baja?' baja':''}"><div>${titulo}${tags}</div><div class="m">${fmtARSFull(monto)}</div><div class="d">${det}</div></div>`;}
+function diaRenglones(rs){return rs.map(r=>(r.cantidad!==1?Number(r.cantidad)+' × ':'')+diaEsc(r.sku||r.detalle)).join('<br>');}
+function diaBotones(tipo,ops,sel){return '<div class="dia-fil">'+ops.map(([k,t,c])=>`<button type="button" class="preset-btn${k===sel?' active':''}" data-diafil="${tipo}" data-k="${k}">${t} (${c})</button>`).join('')+'</div>';}
+
+function renderDia(){
+  const d=diaDatos;if(!d)return;
+  const T=d.tienda,P=d.local,rt=T.resumen,rp=P.resumen;let h='';
+  if(!T.ok)h+=`<div class="dia-err">No se pudo leer Tienda Nube: ${diaEsc(T.error)}. Los totales no incluyen la tienda.</div>`;
+  if(!P.ok)h+=`<div class="dia-err">No se pudieron leer los presupuestos: ${diaEsc(P.error)}. Los totales no incluyen el local.</div>`;
+  const NL='Sin leer';
+  const total=(T.ok?rt.todas.total:0)+(P.ok?rp.todos.total:0),ventas=(T.ok?rt.todas.cantidad:0)+(P.ok?rp.todos.cantidad:0),arts=(T.ok?rt.todas.articulos:0)+(P.ok?rp.todos.articulos:0);
+  h+='<div class="scorecards">'
+    +diaCard('Total del día',fmtARSFull(total),diaPl(ventas,'venta','ventas')+' · '+diaPl(arts,'artículo','artículos'))
+    +diaCard('Presupuestos del día',P.ok?rp.todos.cantidad:'—',P.ok?fmtARSFull(rp.todos.total)+' · '+diaPl(rp.todos.articulos,'artículo','artículos'):NL)
+    +diaCard('Ventas de tienda',T.ok?rt.todas.cantidad:'—',T.ok?fmtARSFull(rt.todas.total)+' · '+diaPl(rt.todas.articulos,'artículo','artículos'):NL)+'</div>';
+
+  if(P.ok){
+    h+='<div class="dia-sec"><h2>Presupuestos</h2><span>Local y Kommo · EcommApp</span></div><div class="scorecards">'
+      +diaCard('Facturados',fmtARSFull(rp.facturados.total),diaSub(rp.facturados,'presupuesto','presupuestos'))
+      +diaCard('Sin facturar',fmtARSFull(rp.no_facturados.total),diaSub(rp.no_facturados,'presupuesto','presupuestos'))
+      +diaCard('Total',fmtARSFull(rp.todos.total),diaSub(rp.todos,'presupuesto','presupuestos'))+'</div>';
+  }
+  if(T.ok){
+    h+='<div class="dia-sec"><h2>Tienda online</h2><span>Tienda Nube'+(rt.envio?' · los montos incluyen '+fmtARSFull(rt.envio)+' de envío':'')+'</span></div><div class="scorecards">'
+      +diaCard('Cobradas',fmtARSFull(rt.cobradas.total),diaSub(rt.cobradas,'venta','ventas'))
+      +diaCard('No cobradas',fmtARSFull(rt.no_cobradas.total),diaSub(rt.no_cobradas,'venta','ventas'))
+      +diaCard('Total',fmtARSFull(rt.todas.total),diaSub(rt.todas,'venta','ventas'))
+      +(rt.canceladas.cantidad?diaCard('Canceladas (no suman)',fmtARSFull(rt.canceladas.total),diaSub(rt.canceladas,'venta','ventas')):'')+'</div>';
+  }
+
+  h+='<div class="dia-cols">';
+  if(P.ok){
+    const l=P.presupuestos.filter(p=>diaFilP==='todos'||(diaFilP==='fac')===p.facturado);
+    h+='<div class="table-card"><div class="chart-title">Detalle de presupuestos</div>'
+      +diaBotones('p',[['todos','Todos',rp.todos.cantidad],['fac','Facturados',rp.facturados.cantidad],['sin','Sin facturar',rp.no_facturados.cantidad]],diaFilP)
+      +(l.length?l.map(p=>diaFila(`N° ${diaEsc(p.numero)} · ${diaEsc(p.clienta||'Sin nombre')}`,`<span class="dia-tag ${p.facturado?'ok':'no'}">${p.facturado?'Facturado':'Sin facturar'}</span>`,p.total,
+        `${diaEsc(p.hora)} hs · ${diaEsc(p.medio)} · ${diaEsc(p.vendedora)}`+(p.renglones.length?'<br>'+diaRenglones(p.renglones):''))).join(''):'<div class="am-empty">No hay presupuestos para mostrar.</div>')
+      +(P.aviso?`<div class="dia-nota">${diaEsc(P.aviso)}.</div>`:'')+'</div>';
+  }
+  if(T.ok){
+    const l=T.pedidos.filter(p=>diaFilT==='todas'||(diaFilT==='cob'?p.cobrado:!p.cobrado&&!p.cancelado));
+    h+='<div class="table-card"><div class="chart-title">Detalle de la tienda</div>'
+      +diaBotones('t',[['todas','Todas',T.pedidos.length],['cob','Cobradas',rt.cobradas.cantidad],['no','No cobradas',rt.no_cobradas.cantidad]],diaFilT)
+      +(l.length?l.map(p=>diaFila(`#${diaEsc(p.numero)} · ${diaEsc(p.clienta||'Sin nombre')}`,`<span class="dia-tag ${p.cancelado?'mal':p.cobrado?'ok':'no'}">${p.cancelado?'Cancelada':diaEsc(p.pago)}</span>`,p.total,
+        `${diaEsc(p.hora)} hs · ${diaEsc(p.medio)} · ${diaEsc(p.envio_estado)}`+(p.renglones.length?'<br>'+diaRenglones(p.renglones):''),p.cancelado)).join(''):'<div class="am-empty">No hay ventas de tienda para mostrar.</div>')+'</div>';
+  }
+  h+='</div>';
+
+  // Resumen final: medios de pago del local y de la tienda (sin las canceladas)
+  const g={};
+  const sumar=(canal,p)=>{const k=canal+'|'+p.medio;const o=g[k]=g[k]||{canal,medio:p.medio,n:0,a:0,t:0,pend:0};o.n++;o.a+=p.articulos||0;o.t+=p.total;if(canal==='Tienda'&&!p.cobrado)o.pend++;};
+  if(P.ok)P.presupuestos.forEach(p=>sumar('Local',p));
+  if(T.ok)T.pedidos.filter(p=>!p.cancelado).forEach(p=>sumar('Tienda',p));
+  const fs=Object.values(g).sort((a,b)=>a.canal===b.canal?b.t-a.t:a.canal<b.canal?-1:1);
+  h+='<div class="table-card"><div class="chart-title">Resumen por medio de pago</div>'
+    +(fs.length?'<div style="overflow-x:auto"><table class="data-table" id="diaMedios"><thead><tr><th>Medio de pago</th><th class="td-num">Ventas</th><th class="td-num">Artículos</th><th class="td-num">Monto</th></tr></thead><tbody>'
+      +fs.map(o=>`<tr><td>${diaEsc(o.medio)}<span class="dia-tag">${o.canal}</span>${o.pend?`<span class="dia-tag no">${o.pend} sin cobrar</span>`:''}</td><td class="td-num">${o.n}</td><td class="td-num">${o.a}</td><td class="td-num">${fmtARSFull(o.t)}</td></tr>`).join('')
+      +`<tr class="tot"><td>Total</td><td class="td-num">${ventas}</td><td class="td-num">${arts}</td><td class="td-num">${fmtARSFull(total)}</td></tr></tbody></table></div>`:'<div class="am-empty">Todavía no hay ventas en este día.</div>')+'</div>';
+  document.getElementById('diaCuerpo').innerHTML=h;
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const on=(id,ev,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener(ev,fn);};
+  on('btnDiaAct','click',cargarDia);
+  on('btnDiaHoy','click',()=>{document.getElementById('diaFecha').value=diaHoy();cargarDia();});
+  on('diaFecha','change',cargarDia);
+  on('diaCuerpo','click',e=>{const b=e.target.closest('[data-diafil]');if(!b)return;if(b.dataset.diafil==='t')diaFilT=b.dataset.k;else diaFilP=b.dataset.k;renderDia();});
 });
 </script>
 </body>
